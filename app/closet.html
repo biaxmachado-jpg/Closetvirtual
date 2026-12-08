@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Closet Virtual</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,10 +197,21 @@ dialog.pick-dlg { width: min(760px, calc(100vw - 24px)); }
 
 /* upload queue */
 .queue { display: grid; gap: 6px; }
-.qrow { display: flex; gap: 10px; align-items: center; font-size: .88rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.qrow { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .88rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
 .qrow .fn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qrow .st { color: var(--muted); white-space: nowrap; }
 .qrow .st.ok { color: var(--ok); } .qrow .st.warn { color: var(--warn); } .qrow .st.err { color: var(--err); }
+
+/* inspiration catalog */
+.insp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.insp { position: relative; border: 0; padding: 0; border-radius: var(--r); overflow: hidden; background: var(--sunk); cursor: pointer; box-shadow: var(--shadow); aspect-ratio: 4 / 5; text-align: left; }
+.insp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.insp:hover img { filter: brightness(1.05); }
+.insp .pill { position: absolute; top: 8px; left: 8px; background: var(--surface); color: var(--ink); }
+.insp .pill.on { background: var(--accent); color: var(--accent-ink); }
+.insp .cap { position: absolute; inset: auto 0 0; padding: 22px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; font-size: .8rem; line-height: 1.3; }
+.insp-photo { border-radius: var(--r); overflow: hidden; background: var(--sunk); display: grid; place-items: center; }
+.insp-photo img { width: 100%; max-height: 70vh; object-fit: contain; display: block; }
 
 /* looks */
 .looks { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
@@ -283,7 +295,7 @@ footer { color: var(--muted); font-size: .82rem; padding-block: 0 32px; }
     <nav class="tabs" aria-label="Seções">
       <a href="#armario" data-tab="armario">Armário</a>
       <a href="#looks" data-tab="looks">Looks</a>
-      <a href="#inspiracao" data-tab="inspiracao">Inspiração</a>
+      <a href="#inspiracao" data-tab="inspiracao">Inspirações</a>
       <a href="#mala" data-tab="mala">Mala</a>
       <a href="#dossie" data-tab="dossie">Dossiê</a>
     </nav>
@@ -303,12 +315,16 @@ footer { color: var(--muted); font-size: .82rem; padding-block: 0 32px; }
       <label class="btn primary file-btn">Adicionar peças
         <input type="file" id="add-files" accept="image/*" multiple>
       </label>
+      <label class="btn file-btn" title="Suba prints da tela de roupas do Google Fotos: o Claude separa cada peça e pula as que você já tem">Prints do Google Fotos
+        <input type="file" id="gp-files" accept="image/*" multiple>
+      </label>
       <label class="btn file-btn dark">Estou numa loja
         <input type="file" id="shop-file" accept="image/*">
       </label>
       <input type="search" id="q" class="search" placeholder="Buscar: preto, linho, vestido, Zara…" aria-label="Buscar peças">
     </div>
     <div id="diag" class="banner" hidden></div>
+    <div id="photo-export" class="banner" hidden></div>
     <div id="queue" class="queue" hidden></div>
     <div id="shop-out" hidden></div>
     <div id="closet"></div>
@@ -344,33 +360,16 @@ footer { color: var(--muted); font-size: .82rem; padding-block: 0 32px; }
 
   <!-- INSPIRAÇÃO -->
   <section class="view" id="v-inspiracao" data-view="inspiracao" hidden>
-    <div class="head">
-      <h2>Inspiração</h2>
-      <p class="lede">Viu um look no Instagram ou no Pinterest? Suba o print. O Claude descreve o look, procura as peças equivalentes no seu armário e diz o que falta.</p>
-    </div>
-    <div class="split">
-      <div style="display:grid;gap:12px">
-        <div class="preview" id="insp-preview">
-          <span>Toque para escolher<br>a foto de inspiração</span>
-          <label class="btn file-btn" aria-label="Escolher foto de inspiração"><input type="file" id="insp-file" accept="image/*"></label>
-        </div>
-        <label class="field">Algum ajuste? <small>(opcional)</small>
-          <input type="text" id="insp-note" placeholder="Ex.: versão para o trabalho, sem salto">
-        </label>
-        <div class="toolbar"><button class="btn primary" id="insp-go" disabled>Montar com minhas peças</button><button class="btn ghost" id="insp-stop" hidden>Parar</button></div>
-        <div id="insp-status"></div>
+    <div id="insp-home" style="display:grid;gap:20px">
+      <div class="alb-head" style="align-items:flex-end;flex-wrap:wrap">
+        <div class="head"><h2>Catálogo de inspirações</h2><p class="lede">Guarde aqui os looks que você viu no Instagram, no Pinterest ou em qualquer lugar da internet. Quando quiser, abra uma inspiração e o Claude monta o look com as suas peças.</p></div>
+        <label class="btn primary file-btn">+ Adicionar inspirações<input type="file" id="insp-files" accept="image/*" multiple></label>
       </div>
-      <div id="insp-out" style="display:grid;gap:16px;min-width:0">
-        <div class="empty">
-          <h3>Como funciona</h3>
-          <ol>
-            <li>Salve o print do look que você gostou.</li>
-            <li>Escolha a foto aqui ao lado.</li>
-            <li>Veja <strong>o equivalente no seu armário</strong> de cada peça, os looks montados e o que valeria comprar.</li>
-          </ol>
-        </div>
-      </div>
+      <div id="insp-queue" class="queue" hidden></div>
+      <div class="chips" id="insp-filter"></div>
+      <div id="insp-grid" class="insp-grid"></div>
     </div>
+    <div id="insp-detail" hidden></div>
   </section>
 
   <!-- MALA -->
@@ -420,6 +419,7 @@ footer { color: var(--muted); font-size: .82rem; padding-block: 0 32px; }
       <label class="field">Categoria<select id="pf-cat"></select></label>
       <label class="field">Tipo<input type="text" id="pf-type" placeholder="camiseta, saia, blazer…"></label>
     </div>
+    <label class="field" id="pf-sub-wrap">Subgrupo<select id="pf-sub"></select></label>
     <div class="row">
       <label class="field">Formalidade <small id="pf-form-lbl"></small><input type="range" id="pf-form" min="1" max="5" step="1"></label>
     </div>
@@ -463,12 +463,26 @@ const CATS = [
   ["calcado", "Calçado"], ["acessorio", "Acessório"], ["praia", "Praia"], ["fitness", "Fitness"], ["outro", "Outros"]
 ];
 const CAT_HINT = {
-  cima: "camisetas, blusas, camisas, tricôs", baixo: "calças, saias, shorts, bermudas",
-  terceira: "blazers, casacos, jaquetas, cardigãs, coletes", unica: "vestidos, macacões, macaquinhos",
-  calcado: "tênis, sandálias, botas, saltos", acessorio: "bolsas, cintos, bijuterias, lenços, óculos",
+  cima: "camisetas, suéteres, blusas, camisas, croppeds", baixo: "calças, saias, shorts",
+  terceira: "blazers, jaquetas, cardigãs, coletes, casacos de inverno", unica: "vestidos, macacões, macaquinhos",
+  calcado: "tênis, com salto, sem salto", acessorio: "bolsas, cintos, bijuterias, lenços, óculos",
   praia: "biquínis, maiôs, saídas de praia", fitness: "leggings, tops, roupas de treino", outro: "o que não se encaixa acima"
 };
 const CAT_LABEL = Object.fromEntries(CATS);
+// subgroups inside a category
+const SUBS = {
+  cima: [["sem-manga", "Sem manga"], ["manga-curta", "Manga curta"], ["manga-longa", "Manga longa"], ["sueter", "Suéteres"], ["blusa", "Blusas"], ["camisa", "Camisas"], ["cropped", "Croppeds"]],
+  baixo: [["calca", "Calças"], ["saia", "Saias"], ["shorts", "Shorts"]],
+  unica: [["vestido", "Vestidos"], ["macacao", "Macacões"], ["macaquinho", "Macaquinhos"]],
+  calcado: [["tenis", "Tênis"], ["salto", "Com salto"], ["sem-salto", "Sem salto"]],
+  terceira: [["blazer", "Blazers"], ["jaqueta", "Jaquetas"], ["cardiga", "Cardigãs"], ["colete", "Coletes"], ["casaco", "Casacos de inverno"]],
+};
+const SUB_LABEL = Object.fromEntries(Object.values(SUBS).flat());
+// bump when a category's groups change, so pieces sorted under the old groups can be reviewed
+const SUB_VER = { cima: 2 };
+const subVer = (cat) => SUB_VER[cat] || 1;
+const needsReview = (p) => SUB_VER[p.cat] && (p.subV || 1) < SUB_VER[p.cat] && ["sem-manga", "manga-curta", "manga-longa"].includes(p.sub);
+const subOf = (cat, v) => (SUBS[cat] || []).some(([k]) => k === v) ? v : "";
 const CAT_SHORT = { cima: "cima", baixo: "baixo", terceira: "3ª peça", unica: "peça única", calcado: "calçado", acessorio: "acessório", praia: "praia", fitness: "fitness", outro: "outro" };
 const TRIP_TYPES = ["Cidade", "Praia", "Campo", "Neve", "Trabalho", "Cruzeiro"];
 const TRIP_SEASONS = ["Verão", "Outono", "Inverno", "Primavera"];
@@ -480,10 +494,10 @@ const PRESETS = ["Trabalho, dia normal", "Reunião importante", "Jantar a dois",
 const S = {
   db: null, assets: null, sample: null, imagesOK: false,
   pieces: [], looks: [], trips: [], albums: [], lookAlbums: [], byId: {},
-  loaded: { pieces: false, looks: false, trips: false, albums: false, lookAlbums: false, profile: false }, profile: null, dossieOpen: null, dossieEdit: false, newLookAlbum: false, lookAlbumOpen: null,
-  filter: { q: "", view: "home", key: null }, savedFilter: "todos", newAlbum: false, newTrip: false,
+  loaded: { pieces: false, looks: false, trips: false, albums: false, lookAlbums: false, profile: false, inspos: false }, profile: null, dossieOpen: null, dossieEdit: false, newLookAlbum: false, lookAlbumOpen: null,
+  filter: { q: "", view: "home", key: null, sub: null }, savedFilter: "todos", newAlbum: false, newTrip: false,
   editing: null, openTrip: null,
-  insp: { file: null, blob: null, result: null },
+  inspos: [], inspOpen: null, inspFilter: "todas",
 };
 
 // ---------- helpers ----------
@@ -544,11 +558,11 @@ function loadImage(file) {
   });
 }
 // box = [x0,y0,x1,y1] in 0..1
-function toJpeg(img, maxSide, box, q) {
+function toJpeg(img, maxSide, box, q, padding) {
   const W = img.naturalWidth, H = img.naturalHeight;
   let sx = 0, sy = 0, sw = W, sh = H;
   if (box) {
-    const pad = 0.04;
+    const pad = padding == null ? 0.04 : padding;
     const x0 = Math.max(0, box[0] - pad), y0 = Math.max(0, box[1] - pad);
     const x1 = Math.min(1, box[2] + pad), y1 = Math.min(1, box[3] + pad);
     sx = x0 * W; sy = y0 * H; sw = (x1 - x0) * W; sh = (y1 - y0) * H;
@@ -577,7 +591,7 @@ function normBox(b) {
 function catalogText(opts) {
   const list = S.pieces.filter(p => opts && opts.all ? true : p.available !== false);
   return list.map(p => [
-    p.id, (CAT_SHORT[p.cat] || p.cat) + (p.type ? "/" + p.type : ""), p.name,
+    p.id, (CAT_SHORT[p.cat] || p.cat) + (p.type ? "/" + p.type : "") + (p.sub && SUB_LABEL[p.sub] ? " (" + SUB_LABEL[p.sub].toLowerCase() + ")" : ""), p.name,
     (p.colors || []).join("/"), p.pattern && p.pattern !== "lisa" ? p.pattern : "", p.fabric,
     (p.seasons || []).join("/"), "formalidade " + (p.formality || 3), (p.style || []).join("/"), p.brand, p.notes
   ].filter(Boolean).join(" | ")).join("\n");
@@ -633,7 +647,7 @@ function addInput(label, opts, cls) {
   inp.addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f, opts); });
   return h("label", { class: cls || "btn small file-btn", title: label }, cls ? null : "+ Adicionar", inp);
 }
-function goView(view, key) { S.filter.view = view; S.filter.key = key || null; renderCloset(); window.scrollTo(0, 0); }
+function goView(view, key) { S.filter.view = view; S.filter.key = key || null; S.filter.sub = null; renderCloset(); window.scrollTo(0, 0); }
 function renderCloset() {
   const out = $("#closet");
   const n = S.pieces.length;
@@ -683,7 +697,22 @@ function renderCloset() {
     return;
   }
   let title = "Todas as roupas", hint = null, list = S.pieces, addOpts = {}, extra = null;
-  if (view === "cat") { title = CAT_LABEL[key] || "Outros"; hint = CAT_HINT[key]; list = S.pieces.filter(p => p.cat === key); addOpts = { cat: key }; }
+  let subBar = null;
+  if (view === "cat") {
+    title = CAT_LABEL[key] || "Outros"; hint = CAT_HINT[key]; list = S.pieces.filter(p => p.cat === key); addOpts = { cat: key };
+    if (SUBS[key]) {
+      const all = list, sub = S.filter.sub;
+      const none = all.filter(p => !subOf(key, p.sub));
+      const chip = (k, label, c) => h("button", { class: "chip", "aria-pressed": String((sub || null) === k), onclick: () => { S.filter.sub = k; renderCloset(); } }, label, h("b", {}, c));
+      subBar = h("div", { style: "display:grid;gap:10px" },
+        h("div", { class: "chips" }, chip(null, "Todas", all.length),
+          SUBS[key].map(([k, l]) => chip(k, l, all.filter(p => p.sub === k).length)),
+          none.length ? chip("none", "Sem subgrupo", none.length) : null),
+        none.length || all.some(needsReview) ? sortSubsBar(key, none, all.filter(needsReview)) : null);
+      if (sub === "none") list = none;
+      else if (sub) { list = all.filter(p => p.sub === sub); title = SUB_LABEL[sub]; hint = null; addOpts = { cat: key, sub }; }
+    }
+  }
   if (view === "album") {
     const a = S.albums.find(x => x.id === key);
     if (!a) { goView("home"); return; }
@@ -709,25 +738,108 @@ function renderCloset() {
   fill(out, 
     h("div", { class: "toolbar" }, h("button", { class: "btn small ghost", onclick: () => goView("home") }, "← Álbuns"), view !== "all" ? addInput("Adicionar em " + title, addOpts) : null, extra),
     h("div", { class: "head" }, h("h3", { style: "font-size:1.25rem" }, title, " ", h("span", { class: "mono" }, String(list.length))), hint ? h("p", { class: "lede" }, hint) : null),
+    subBar,
     list.length ? h("div", { class: "grid" }, list.map(pieceCard)) : h("p", { class: "lede" }, view === "album" ? "Nenhuma peça neste álbum ainda. Toque em Escolher peças." : "Nenhuma peça aqui ainda. Toque em + Adicionar.")
   );
+}
+// classify existing pieces into subgroups, one photo at a time
+let sorting = null;
+const SUB_DESC = {
+  "cropped": "tops curtos que deixam a barriga à mostra", "camisa": "camisas sociais e camisas de linho, com botões e colarinho",
+  "sueter": "suéteres, tricôs, malhas grossas, moletons", "blusa": "blusas de tecidos mais nobres, como linho, sarja, seda, cetim e crepe; mais formais, para trabalho",
+  "sem-manga": "bodies, regatas e camisetas sem manga, casuais, de algodão ou poliéster", "manga-curta": "camisetas de manga curta, casuais, de algodão ou poliéster",
+  "manga-longa": "camisetas de manga longa, casuais, de algodão ou poliéster",
+  "calca": "calças de qualquer modelo, inclusive jeans e alfaiataria", "saia": "saias e saias-shorts", "shorts": "shorts e bermudas",
+  "vestido": "vestidos de qualquer comprimento", "macacao": "macacões, de perna comprida ou pantacourt", "macaquinho": "macaquinhos, de perna curta",
+  "tenis": "tênis", "salto": "qualquer calçado com salto, inclusive anabela, bloco e botas de salto", "sem-salto": "rasteiras, sapatilhas, mocassins, chinelos, botas e sandálias baixas",
+  "blazer": "blazers e paletós", "jaqueta": "jaquetas jeans, de couro, bomber, corta-vento e outras jaquetas leves",
+  "cardiga": "cardigãs, casaquinhos de tricô ou malha, kimonos", "colete": "coletes de qualquer tipo",
+  "casaco": "casacos de inverno: sobretudos, trench coats, parkas, puffers, casacos de lã ou teddy",
+};
+const SUB_PROMPT = (p) => `A foto mostra uma peça de roupa (${CAT_LABEL[p.cat].toLowerCase()}) chamada "${p.name}"${p.type ? " (" + p.type + ")" : ""}. Classifique em exatamente um destes grupos:
+${(p.cat === "cima" ? ["cropped", "camisa", "sueter", "blusa", "sem-manga", "manga-curta", "manga-longa"] : SUBS[p.cat].map(([k]) => k)).map(k => `- "${k}": ${SUB_DESC[k]}`).join("\n")}${p.cat === "cima" ? "\nUse o primeiro grupo da lista que servir para a peça." : ""}
+Responda só com JSON: {"subgrupo":"${SUBS[p.cat][0][0]}"}`;
+// obvious cases decided from the piece's type and name, without asking Claude
+function guessSub(p) {
+  const t = fold((p.type || "") + " " + (p.name || ""));
+  if (p.cat === "cima") {
+    if (/cropped/.test(t)) return "cropped";
+    if (/\bcamisa\b/.test(t)) return "camisa";
+    if (/sueter|trico|moletom|pulover|suéter/.test(t)) return "sueter";
+  }
+  if (p.cat === "baixo") {
+    if (/saia[- ]?short|\bsaia/.test(t)) return "saia";
+    if (/\bshort|bermuda/.test(t)) return "shorts";
+    if (/\bcalca|jeans|legging|pantalona|jogger/.test(t)) return "calca";
+  }
+  if (p.cat === "unica") {
+    if (/macaquinho/.test(t)) return "macaquinho";
+    if (/macacao/.test(t)) return "macacao";
+    if (/vestido|chemise/.test(t)) return "vestido";
+  }
+  if (p.cat === "calcado") {
+    if (/sem salto|rasteir|sapatilha|mocassim|loafer|chinelo|slide|papete|alpargata|slipper|mule baixa/.test(t)) return "sem-salto";
+    if (/tenis|sneaker/.test(t)) return "tenis";
+    if (/salto|scarpin|stiletto|anabela|meia[- ]pata|peep toe/.test(t)) return "salto";
+  }
+  if (p.cat === "terceira") {
+    if (/colete/.test(t)) return "colete";
+    if (/blazer|paleto/.test(t)) return "blazer";
+    if (/cardig|kimono|casaquinho|casaco de (trico|malha)/.test(t)) return "cardiga";
+    if (/puffer|sobretudo|trench|parka|teddy|casaco|\bla\b|pelucia|matelasse/.test(t)) return "casaco";
+    if (/jaqueta|bomber|corta[- ]vento|jeans|couro/.test(t)) return "jaqueta";
+  }
+  return "";
+}
+function sortSubsBar(cat, none, review) {
+  const parts = [];
+  if (none.length) parts.push(none.length === 1 ? "1 peça ainda não tem subgrupo" : none.length + " peças ainda não têm subgrupo");
+  if (review && review.length) parts.push((review.length === 1 ? "1 peça separada antes pode ir" : review.length + " peças separadas antes podem ir") + " para Blusas, Camisas ou Croppeds");
+  const msg = h("span", { class: "lede", style: "font-size:.88rem" }, sorting ? sorting.text : parts.join("; ") + ".");
+  const btn = h("button", { class: "btn small primary", disabled: !!sorting, onclick: () => sortSubs(cat) }, sorting ? "Separando…" : "Separar com o Claude");
+  return h("div", { class: "toolbar" }, btn, msg, S.sample && S.imagesOK ? null : h("span", { class: "lede", style: "font-size:.88rem" }, "Ou toque numa peça e escolha o subgrupo."));
+}
+async function sortSubs(cat) {
+  if (sorting) return;
+  const canSee = !!(S.sample && S.imagesOK);
+  const todo = S.pieces.filter(p => p.cat === cat && (!subOf(cat, p.sub) || needsReview(p)));
+  let done = 0, failed = 0;
+  sorting = { text: "" };
+  try {
+    for (const p of todo) {
+      sorting.text = "Separando " + (done + failed + 1) + " de " + todo.length + "…"; renderCloset();
+      try {
+        const guess = guessSub(p);
+        if (guess) { await S.db.collection("pieces").doc(p.id).update({ sub: guess, subV: subVer(cat) }); done++; continue; }
+        if (!canSee) { failed++; continue; }
+        const blob = await photoBlob(p.photo);
+        const r = await S.sample.json(SUB_PROMPT(p), { images: [blob], modelTier: "quick" });
+        const sub = subOf(cat, r && r.subgrupo);
+        if (!sub) { failed++; continue; }
+        await S.db.collection("pieces").doc(p.id).update({ sub, subV: subVer(cat) }); done++;
+      } catch (e) {
+        failed++;
+        if (e && (e.code === "not_granted" || e.code === "rate_limited" || e.code === "sampling_disabled")) { toast(errText(e)); break; }
+      }
+    }
+  } finally {
+    sorting = null; renderCloset();
+    toast(done + (done === 1 ? " peça separada" : " peças separadas") + (failed ? " · " + failed + " ficaram sem subgrupo" : ""));
+  }
 }
 function emptyCloset() {
   return h("div", { class: "empty" },
     h("h3", {}, "Seu armário ainda está vazio"),
     h("ol", {},
-      h("li", {}, h("strong", {}, "No Google Fotos"), ", abra o guarda-roupa (ou um álbum com suas peças), selecione as fotos e toque em ", h("strong", {}, "Baixar"), "."),
-      h("li", {}, "Aqui, toque em ", h("strong", {}, "Adicionar peças"), " ou no ", h("strong", {}, "+"), " de uma categoria e escolha várias fotos de uma vez."),
+      h("li", {}, h("strong", {}, "Já usa o guarda-roupa do Google Fotos?"), " Abra a tela de Itens e tire prints rolando a lista, deixando um pedacinho repetido entre um print e outro. Aqui, toque em ", h("strong", {}, "Prints do Google Fotos"), " e escolha todos de uma vez. O Claude separa cada peça e pula as que você já tem."),
+      h("li", {}, "Ou toque em ", h("strong", {}, "Adicionar peças"), " (ou no ", h("strong", {}, "+"), " de uma categoria) e escolha fotos das suas roupas, várias de uma vez."),
       h("li", {}, "O Claude identifica cada peça, inclusive quando a foto mostra um look inteiro, e cria a ficha. Toque numa peça para corrigir o que quiser.")
     ),
     h("p", { class: "lede" }, "Fotos com a peça inteira, bem iluminada e com fundo liso dão os melhores resultados.")
   );
 }
 
-const CLASSIFY_PROMPT = (opts) => `Você está catalogando o guarda-roupa de uma pessoa. A imagem é uma foto de roupa: pode ser uma peça sozinha (em cabide, cama, chão, manequim) ou uma pessoa usando um look.
-Identifique cada peça de roupa, calçado, bolsa ou acessório marcante que esteja bem visível. Ignore rostos, móveis e objetos que não são roupa. Se a foto mostra uma única peça, retorne só ela. Não invente peças que não aparecem.
-${opts && opts.cat ? `A pessoa está adicionando peças da categoria "${CAT_LABEL[opts.cat]}" (${CAT_HINT[opts.cat]}). Retorne só as peças dessa categoria.` : ""}
-Para cada peça, em português do Brasil:
+const PIECE_FIELDS = `Para cada peça, em português do Brasil:
 - nome: nome curto e específico que a pessoa reconheceria, ex.: "Camisa de linho branca", "Calça wide leg jeans escuro"
 - categoria: exatamente uma destas: cima (camisetas, blusas, camisas, tricôs), baixo (calças, saias, shorts), terceira (blazers, casacos, jaquetas, cardigãs, coletes), unica (vestidos, macacões), calcado, acessorio (bolsas, cintos, bijuterias, lenços, óculos), praia (biquínis, maiôs, saídas), fitness (roupa de treino), outro
 - tipo: o tipo da peça em uma ou duas palavras, ex.: "camiseta", "camisa", "calça", "saia", "blazer", "vestido", "tênis", "bolsa"
@@ -737,14 +849,37 @@ Para cada peça, em português do Brasil:
 - estacoes: subconjunto de ["verão","meia-estação","inverno"]
 - formalidade: número de 1 (casa/academia) a 5 (festa/black tie)
 - estilo: até 3 palavras, ex.: "básico", "romântico", "alfaiataria", "esportivo", "boho"
-- caixa: [x0, y0, x1, y1], o retângulo que contém a peça, em frações de 0 a 1 da largura e da altura da imagem, origem no canto superior esquerdo
+- subgrupo: só para a categoria cima, exatamente um destes, decidindo nesta ordem: "cropped" (tops curtos que deixam a barriga à mostra), "camisa" (camisas sociais e camisas de linho, com botões e colarinho), "sueter" (suéteres, tricôs, malhas grossas, moletons), "blusa" (blusas de tecidos mais nobres, como linho, sarja, seda, cetim e crepe, mais formais, para trabalho), e só para camisetas casuais de algodão ou poliéster: "sem-manga" (bodies, regatas e camisetas sem manga), "manga-curta" (camisetas de manga curta), "manga-longa" (camisetas de manga longa); para a categoria baixo, exatamente um destes: "calca" (calças de qualquer modelo, inclusive jeans e alfaiataria), "saia" (saias e saias-shorts), "shorts" (shorts e bermudas); para a categoria unica, exatamente um destes: "vestido" (vestidos de qualquer comprimento), "macacao" (macacões, de perna comprida ou pantacourt), "macaquinho" (macaquinhos, de perna curta); para a categoria calcado, exatamente um destes: "tenis" (tênis), "salto" (qualquer calçado com salto, inclusive anabela, bloco e botas de salto), "sem-salto" (rasteiras, sapatilhas, mocassins, chinelos, botas e sandálias baixas); para a categoria terceira, exatamente um destes: "blazer" (blazers e paletós), "jaqueta" (jaquetas jeans, de couro, bomber, corta-vento e outras jaquetas leves), "cardiga" (cardigãs, casaquinhos de tricô ou malha, kimonos), "colete" (coletes de qualquer tipo), "casaco" (casacos de inverno: sobretudos, trench coats, parkas, puffers, casacos de lã ou teddy); para as outras categorias, ""
+`;
+const CLASSIFY_PROMPT = (opts) => `Você está catalogando o guarda-roupa de uma pessoa. A imagem é uma foto de roupa: pode ser uma peça sozinha (em cabide, cama, chão, manequim) ou uma pessoa usando um look.
+Identifique cada peça de roupa, calçado, bolsa ou acessório marcante que esteja bem visível. Ignore rostos, móveis e objetos que não são roupa. Se a foto mostra uma única peça, retorne só ela. Não invente peças que não aparecem.
+${opts && opts.cat ? `A pessoa está adicionando peças da categoria "${CAT_LABEL[opts.cat]}" (${CAT_HINT[opts.cat]}). Retorne só as peças dessa categoria.` : ""}
+${PIECE_FIELDS}- caixa: [x0, y0, x1, y1], o retângulo que contém a peça, em frações de 0 a 1 da largura e da altura da imagem, origem no canto superior esquerdo
 Responda só com JSON neste formato:
 {"pecas":[{"nome":"Calça wide leg jeans escuro","categoria":"baixo","tipo":"calça","cores":["azul-escuro"],"estampa":"lisa","tecido":"jeans","estacoes":["meia-estação","inverno"],"formalidade":2,"estilo":["básico"],"caixa":[0.2,0.45,0.8,0.98]}]}`;
+
+// Prints of the Google Photos wardrobe grid ("Itens"): one tile per piece, plus duplicate detection
+const GPHOTOS_PROMPT = (known) => `A imagem é um print (captura de tela) do celular mostrando o guarda-roupa do Google Fotos: uma grade de peças já recortadas, cada uma num quadrado cinza-claro de cantos arredondados.
+Ignore tudo que não é peça: barra de status, títulos ("Itens", "Looks"), abas de filtro (Joias, Saias, Calçados…), ordenação ("Mais recente"), botões como "Criar", ícones e a barra de navegação do celular.
+Ignore quadrados cortados pela borda da tela ou cobertos por botões em que menos de 60% da peça aparece: eles vão aparecer inteiros em outro print.
+Cada quadrado é uma peça. Retorne uma entrada por quadrado, na ordem de leitura (linha por linha, da esquerda para a direita).
+${known ? `Peças que a pessoa já tem no armário (id | categoria | nome | cores):
+${known}
+Se a peça do quadrado for claramente a mesma peça já cadastrada (mesmo tipo, mesmas cores e mesmos detalhes), preencha "repetida" com o id dela. Peças só parecidas, como duas calças pretas de modelos diferentes, não são repetidas: deixe "".` : `Deixe "repetida" como "".`}
+${PIECE_FIELDS}- caixa: [x0, y0, x1, y1], o retângulo do quadrado cinza inteiro da peça, em frações de 0 a 1 da largura e da altura da imagem, origem no canto superior esquerdo
+- repetida: id da peça já cadastrada que é a mesma, ou ""
+Responda só com JSON neste formato:
+{"pecas":[{"nome":"Saia de paetê prateada","categoria":"baixo","tipo":"saia","cores":["prata","preto"],"estampa":"lisa","tecido":"paetê","estacoes":["verão","meia-estação"],"formalidade":5,"estilo":["festa"],"caixa":[0.37,0.33,0.63,0.45],"repetida":""}]}`;
+function knownText(batch) {
+  return S.pieces.map(p => [p.id, CAT_SHORT[p.cat] || p.cat, p.name, (p.colors || []).join("/")].join(" | "))
+    .concat(batch.map(b => [b.id, CAT_SHORT[b.cat] || b.cat, b.name, b.colors.join("/")].join(" | "))).join("\n");
+}
 
 function pieceFromAI(p, photo, src, opts) {
   const cat = opts && opts.cat ? opts.cat : (CAT_LABEL[p.categoria] ? p.categoria : "outro");
   return {
     name: String(p.nome || "Peça").slice(0, 80), cat, type: String(p.tipo || "").slice(0, 30),
+    sub: subOf(cat, opts && opts.sub && cat === opts.cat ? opts.sub : p.subgrupo), subV: subVer(cat),
     colors: asList(p.cores).slice(0, 3), pattern: String(p.estampa || "lisa"), fabric: String(p.tecido || ""),
     seasons: asList(p.estacoes).filter(s => SEASON_SHORT[s]), formality: clampForm(p.formalidade),
     style: asList(p.estilo).slice(0, 3), brand: "", notes: "", available: true,
@@ -764,32 +899,36 @@ async function addFiles(files, opts) {
     q.scrollIntoView({ block: "nearest" });
     return;
   }
+  if (opts && opts.gphotos) opts = Object.assign({}, opts, { batch: [] });
   const jobs = [...files].map(file => {
     const st = h("span", { class: "st" }, "Na fila");
     const row = h("div", { class: "qrow" }, h("span", { class: "fn" }, file.name || "foto"), st);
     q.prepend(row);
-    return { file, st, opts: opts || {} };
+    return { file, st, row, opts: opts || {} };
   });
   q.scrollIntoView({ block: "nearest" });
   let i = 0;
   const worker = async () => { while (i < jobs.length) await processFile(jobs[i++]); };
-  await Promise.all([worker(), worker()]);
+  // prints run one at a time so each one can see the pieces the previous print added
+  await Promise.all(opts && opts.gphotos ? [worker()] : [worker(), worker()]);
   setTimeout(() => { if (![...q.querySelectorAll(".st")].some(s => !s.classList.contains("ok") && !s.classList.contains("warn") && !s.classList.contains("err"))) { q.querySelectorAll(".qrow").forEach(r => { if (r.querySelector(".st.ok")) r.remove(); }); if (!q.children.length) q.hidden = true; } }, 6000);
 }
-async function processFile({ file, st, opts }) {
+async function processFile({ file, st, row, opts }) {
+  const gp = !!opts.gphotos;
   const set = (t, k) => { st.textContent = t; st.className = "st " + (k || ""); };
   let img, full;
   try {
     set("Lendo foto…");
     img = await loadImage(file);
-    full = await toJpeg(img, 1280, null, 0.82);
+    full = await toJpeg(img, gp ? 1600 : 1280, null, 0.82);
   } catch (e) { set("Não consegui abrir essa foto. Tente JPG ou PNG.", "err"); return; }
   let found = null, why = "";
   if (S.sample) {
     try {
       set("Identificando peças…");
-      const res = await S.sample.json(CLASSIFY_PROMPT(opts), { images: [full] });
-      found = (res && Array.isArray(res.pecas) ? res.pecas : []).filter(p => p && p.nome).slice(0, 8);
+      const prompt = gp ? GPHOTOS_PROMPT(knownText(opts.batch)) : CLASSIFY_PROMPT(opts);
+      const res = await S.sample.json(prompt, { images: [full] });
+      found = (res && Array.isArray(res.pecas) ? res.pecas : []).filter(p => p && p.nome).slice(0, gp ? 24 : 8);
       if (!found.length) { found = null; why = "o Claude não reconheceu peças"; }
     } catch (e) { why = e && e.code === "not_granted" ? "você não permitiu o Claude" : errText(e).replace(/\.$/, ""); }
   } else why = "o Claude não consegue ver fotos nesta tela";
@@ -801,16 +940,31 @@ async function processFile({ file, st, opts }) {
       set("Salva sem ficha (" + why + "). Toque na peça para preencher.", "warn");
       return;
     }
-    for (const p of found) {
+    const known = new Set(S.pieces.map(p => p.id).concat(gp ? opts.batch.map(b => b.id) : []));
+    const repeated = gp ? found.filter(p => p.repetida && known.has(String(p.repetida))) : [];
+    const fresh = found.filter(p => !repeated.includes(p));
+    const save = async (p) => {
       const box = normBox(p.caixa);
       let photo = src.id;
-      if (box && (found.length > 1 || (box[2] - box[0]) * (box[3] - box[1]) < 0.7)) {
-        const crop = await toJpeg(img, 720, box, 0.85);
+      if (box && (gp || found.length > 1 || (box[2] - box[0]) * (box[3] - box[1]) < 0.7)) {
+        const crop = await toJpeg(img, 720, box, 0.85, gp ? 0.004 : 0.04);
         photo = (await S.assets.upload(crop, { type: "image/jpeg" })).id;
       }
-      await S.db.collection("pieces").add(pieceFromAI(p, photo, src.id, opts));
-    }
-    set(found.length === 1 ? "1 peça adicionada" : found.length + " peças adicionadas", "ok");
+      const piece = pieceFromAI(p, photo, src.id, opts);
+      await S.db.collection("pieces").add(piece);
+      if (gp) opts.batch.push({ id: "novo" + (opts.batch.length + 1), name: piece.name, cat: piece.cat, colors: piece.colors });
+    };
+    for (const p of fresh) await save(p);
+    const added = fresh.length === 1 ? "1 peça adicionada" : fresh.length + " peças adicionadas";
+    if (!repeated.length) { set(added, "ok"); return; }
+    set(added + " · " + repeated.length + (repeated.length === 1 ? " já estava" : " já estavam") + " no armário", "warn");
+    const names = repeated.map(p => String(p.nome)).join(", ");
+    const again = h("button", { class: "btn small", type: "button", title: names, onclick: async () => {
+      again.disabled = true; again.textContent = "Adicionando…";
+      try { for (const p of repeated) await save(p); again.remove(); set(added + " · repetidas adicionadas também", "ok"); }
+      catch (e) { again.disabled = false; again.textContent = "Tentar de novo"; toast(errText(e)); }
+    } }, "Adicionar mesmo assim");
+    row.append(h("span", { class: "mono", style: "flex-basis:100%;white-space:normal" }, "Pulei: " + names), again);
   } catch (e) {
     set("Não consegui salvar: " + errText(e) + (e && e.code ? " [" + e.code + "]" : ""), "err");
   }
@@ -859,6 +1013,7 @@ function openPiece(id) {
   $("#pf-img").src = imgSrc(p.showOriginal && p.src ? p.src : p.photo);
   $("#pf-name").value = p.name || "";
   $("#pf-cat").value = CAT_LABEL[p.cat] ? p.cat : "outro";
+  drawSubSelect(p.sub);
   $("#pf-type").value = p.type || "";
   S.editAlbums = new Set(p.albums || []);
   drawPieceAlbums();
@@ -883,13 +1038,18 @@ function drawPieceAlbums() {
   fill(box, ...S.albums.map(a => h("button", { type: "button", class: "chip", "aria-pressed": String(S.editAlbums.has(a.id)),
     onclick: () => { S.editAlbums.has(a.id) ? S.editAlbums.delete(a.id) : S.editAlbums.add(a.id); drawPieceAlbums(); } }, a.name)));
 }
+function drawSubSelect(cur) {
+  const subs = SUBS[$("#pf-cat").value];
+  $("#pf-sub-wrap").hidden = !subs;
+  fill($("#pf-sub"), h("option", { value: "" }, "Sem subgrupo"), (subs || []).map(([k, l]) => h("option", { value: k, selected: k === cur }, l)));
+}
 function closePiece() { const d = $("#piece-dlg"); if (d.close) d.close(); else d.removeAttribute("open"); S.editing = null; }
 async function savePiece(ev) {
   ev.preventDefault();
   const id = S.editing; if (!id || !S.db) return closePiece();
   const seasons = ["#pf-s-verao", "#pf-s-meia", "#pf-s-inverno"].filter(s => $(s).checked).map(s => $(s).value);
   const data = {
-    name: $("#pf-name").value.trim() || "Peça", cat: $("#pf-cat").value, type: $("#pf-type").value.trim(), albums: [...(S.editAlbums || [])], formality: clampForm($("#pf-form").value),
+    name: $("#pf-name").value.trim() || "Peça", cat: $("#pf-cat").value, sub: subOf($("#pf-cat").value, $("#pf-sub").value), subV: subVer($("#pf-cat").value), type: $("#pf-type").value.trim(), albums: [...(S.editAlbums || [])], formality: clampForm($("#pf-form").value),
     colors: asList($("#pf-colors").value), pattern: $("#pf-pattern").value.trim(), fabric: $("#pf-fabric").value.trim(),
     brand: $("#pf-brand").value.trim(), style: asList($("#pf-style").value), notes: $("#pf-notes").value.trim(),
     seasons, available: $("#pf-avail").checked, showOriginal: $("#pf-orig").checked
@@ -1061,7 +1221,7 @@ function renderSaved() {
   fill(out, albumBar, ...list.map(l => {
     const del = h("button", { class: "btn small ghost", onclick: async () => {
       if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Confirmar"; return; }
-      try { await S.db.collection("looks").doc(l.id).delete(); if (l.inspo && S.assets && !S.looks.some(x => x.id !== l.id && x.inspo === l.inspo)) { try { await S.assets.delete(l.inspo); } catch (_) {} } } catch (e) { toast(errText(e)); }
+      try { await S.db.collection("looks").doc(l.id).delete(); if (l.inspo && S.assets && !S.looks.some(x => x.id !== l.id && x.inspo === l.inspo) && !S.inspos.some(x => x.photo === l.inspo)) { try { await S.assets.delete(l.inspo); } catch (_) {} } } catch (e) { toast(errText(e)); }
     } }, "Remover");
     const open = S.lookAlbumOpen === l.id;
     const albBtn = S.lookAlbums.length ? h("button", { class: "btn small" + (open ? " dark" : ""), onclick: () => { S.lookAlbumOpen = open ? null : l.id; renderSaved(); } }, "Álbuns") : null;
@@ -1097,56 +1257,124 @@ ${cat}
 
 Responda em português do Brasil, só com JSON:
 {"descricao":"a vibe do look em 1 frase","pecas_foto":[{"item":"blazer oversized bege","id":"id da minha peça mais parecida ou null","nota":"o quanto se parece"}],"looks":[{"titulo":"...","pecas":["id1","id2"],"porque":"1 ou 2 frases"}],"faltando":[{"item":"...","porque":"..."}]}`;
-async function pickInsp(file) {
-  if (!file) return;
-  try {
-    const img = await loadImage(file);
-    S.insp.blob = await toJpeg(img, 1280, null, 0.84);
-    const pv = $("#insp-preview");
-    pv.querySelector("span")?.remove();
-    pv.querySelector("img")?.remove();
-    pv.prepend(h("img", { src: URL.createObjectURL(S.insp.blob), alt: "Foto de inspiração" }));
-    $("#insp-go").disabled = false;
-  } catch (e) { toast(errText(e)); }
+async function addInspos(files) {
+  files = [...files].filter(f => f && (!f.type || f.type.startsWith("image/")));
+  if (!files.length) return;
+  location.hash = "#inspiracao"; S.inspOpen = null; renderInspos();
+  const q = $("#insp-queue"); q.hidden = false;
+  if (!S.db || !S.assets) {
+    q.prepend(h("div", { class: "qrow" }, h("span", { class: "st err", style: "white-space:normal" }, "Esta tela não consegue guardar fotos. Abra o Closet Virtual pelo claude.ai, logada na sua conta.")));
+    return;
+  }
+  for (const file of files) {
+    const st = h("span", { class: "st" }, "Guardando…");
+    q.prepend(h("div", { class: "qrow" }, h("span", { class: "fn" }, file.name || "inspiração"), st));
+    try {
+      const img = await loadImage(file);
+      const blob = await toJpeg(img, 1280, null, 0.84);
+      const up = await S.assets.upload(blob, { type: "image/jpeg" });
+      await S.db.collection("inspos").add({ photo: up.id, note: "", result: null, createdAt: Date.now() });
+      st.textContent = "Guardada"; st.className = "st ok";
+    } catch (e) { st.textContent = errText(e); st.className = "st err"; }
+  }
+  setTimeout(() => { q.querySelectorAll(".qrow").forEach(r => { if (r.querySelector(".st.ok")) r.remove(); }); if (!q.children.length) q.hidden = true; }, 4000);
 }
-async function genInsp() {
-  const status = $("#insp-status"), out = $("#insp-out");
-  if (!S.insp.blob) return;
-  if (!S.sample || !S.imagesOK) { say(status, "O Claude precisa ver a foto. Abra a página no claude.ai.", "err"); return; }
-  if (S.pieces.filter(p => p.available !== false).length < 2) { say(status, "Cadastre algumas peças no Armário primeiro.", "err"); return; }
-  thinking(status, "Analisando a inspiração e procurando no seu armário…");
-  try {
-    const r = await ask(INSP_PROMPT({ note: $("#insp-note").value.trim(), cat: catalogText() }), { images: [S.insp.blob] }, { go: $("#insp-go"), stop: $("#insp-stop") });
-    fill(status);
-    const blob = S.insp.blob;
-    let inspoId = null;
-    const uploadInspo = async () => {
-      if (!inspoId && S.assets) inspoId = (await S.assets.upload(blob, { type: "image/jpeg" })).id;
-      return inspoId ? { inspo: inspoId } : {};
-    };
-    const pf = Array.isArray(r.pecas_foto) ? r.pecas_foto : [];
-    const looks = (Array.isArray(r.looks) ? r.looks : []).filter(l => validIds(l.pecas).length);
-    const falt = Array.isArray(r.faltando) ? r.faltando : [];
-    fill(out, 
-      h("div", { class: "panel" },
-        h("span", { class: "mono" }, "O look da foto"),
-        h("h3", {}, r.descricao || "Look de inspiração"),
-        pf.length ? h("table", { class: "match" }, h("tbody", {}, pf.map(x => {
-          const p = x && S.byId[x.id];
-          return h("tr", {},
-            h("td", {}, h("strong", {}, x.item || "")),
-            h("td", { class: "th" }, p ? h("img", { src: imgSrc(p.photo), alt: "" }) : null),
-            h("td", {}, p ? [p.name, x.nota ? h("br") : null, x.nota ? h("span", { class: "lede" }, x.nota) : null] : h("span", { class: "pill warn" }, "não tem")));
-        }))) : null
-      ),
-      looks.length ? h("div", { class: "looks" }, looks.map(l => {
-        const look = { titulo: l.titulo, pecas: validIds(l.pecas), porque: l.porque, origem: "inspiracao", pedido: r.descricao || "" };
-        return lookCard(look, { actions: [saveLookBtn(look, uploadInspo)] });
-      })) : h("p", { class: "msg err" }, "Não encontrei peças suficientes no seu armário para recriar esse look."),
-      falt.length ? h("div", { class: "panel" }, h("span", { class: "mono" }, "Para chegar mais perto"),
-        h("ul", { style: "margin:0;padding-left:18px;display:grid;gap:6px" }, falt.map(x => h("li", {}, h("strong", {}, x.item || ""), x.porque ? " · " + x.porque : "")))) : null
-    );
-  } catch (e) { say(status, errText(e), e.code === "cancelled" ? "" : "err"); }
+const inspLooks = (i) => i.result && Array.isArray(i.result.looks) ? i.result.looks.filter(l => validIds(l.pecas).length).length : 0;
+function renderInspos() {
+  const home = $("#insp-home"), detail = $("#insp-detail"); if (!home) return;
+  const open = S.inspOpen && S.inspos.find(x => x.id === S.inspOpen);
+  home.hidden = !!open; detail.hidden = !open;
+  if (open) { renderInspDetail(open, detail); return; }
+  const grid = $("#insp-grid"), f = $("#insp-filter");
+  if (!S.loaded.inspos) { fill(f); thinking(grid, "Carregando suas inspirações…"); return; }
+  const fresh = S.inspos.filter(i => !i.result), done = S.inspos.length - fresh.length;
+  const chip = (key, label, c) => h("button", { class: "chip", "aria-pressed": String(S.inspFilter === key), onclick: () => { S.inspFilter = key; renderInspos(); } }, label, h("b", {}, c));
+  fill(f, S.inspos.length ? [chip("todas", "Todas", S.inspos.length), chip("novas", "Ainda não montadas", fresh.length), chip("montadas", "Já montadas", done)] : null);
+  const list = S.inspFilter === "novas" ? fresh : S.inspFilter === "montadas" ? S.inspos.filter(i => i.result) : S.inspos;
+  if (!S.inspos.length) {
+    fill(grid, h("div", { class: "empty", style: "grid-column:1/-1" },
+      h("h3", {}, "Seu catálogo ainda está vazio"),
+      h("ol", {},
+        h("li", {}, "Viu um look que amou? Tire um print ou salve a foto."),
+        h("li", {}, "Toque em ", h("strong", {}, "+ Adicionar inspirações"), " e escolha várias de uma vez."),
+        h("li", {}, "Quando quiser, abra uma inspiração e toque em ", h("strong", {}, "Montar com minhas peças"), "."))));
+    return;
+  }
+  if (!list.length) { fill(grid, h("p", { class: "lede", style: "grid-column:1/-1" }, S.inspFilter === "novas" ? "Você já montou todas as suas inspirações." : "Nenhuma inspiração montada ainda.")); return; }
+  fill(grid, ...list.map(i => {
+    const n = inspLooks(i);
+    return h("button", { class: "insp", onclick: () => { S.inspOpen = i.id; renderInspos(); window.scrollTo(0, 0); }, "aria-label": i.result && i.result.descricao ? i.result.descricao : "Inspiração" },
+      h("img", { src: imgSrc(i.photo), alt: "", loading: "lazy" }),
+      h("span", { class: "pill mono" + (i.result ? " on" : "") }, i.result ? (n === 1 ? "1 look" : n + " looks") : "nova"),
+      i.result && i.result.descricao ? h("span", { class: "cap" }, i.result.descricao) : null);
+  }));
+}
+async function photoBlob(id) {
+  const res = await fetch(imgSrc(id));
+  if (!res.ok) throw { message: "Não consegui abrir a foto da inspiração." };
+  return res.blob();
+}
+function renderInspDetail(i, el) {
+  const status = h("div");
+  const note = h("input", { type: "text", value: i.note || "", placeholder: "Ex.: versão para o trabalho, sem salto", "aria-label": "Ajuste para o look" });
+  const stop = h("button", { class: "btn ghost", hidden: true }, "Parar");
+  const go = h("button", { class: "btn primary", onclick: async () => {
+    if (!S.sample || !S.imagesOK) { say(status, "O Claude precisa ver a foto. Abra a página no claude.ai.", "err"); return; }
+    if (S.pieces.filter(p => p.available !== false).length < 2) { say(status, "Cadastre algumas peças no Armário primeiro.", "err"); return; }
+    thinking(status, "Analisando a inspiração e procurando no seu armário…");
+    try {
+      const blob = await photoBlob(i.photo);
+      const r = await ask(INSP_PROMPT({ note: note.value.trim(), cat: catalogText() }), { images: [blob] }, { go, stop });
+      const result = {
+        descricao: String(r.descricao || ""),
+        pecas_foto: (Array.isArray(r.pecas_foto) ? r.pecas_foto : []).map(x => ({ item: String(x && x.item || ""), id: x && S.byId[x.id] ? x.id : null, nota: String(x && x.nota || "") })),
+        looks: (Array.isArray(r.looks) ? r.looks : []).map(l => ({ titulo: String(l.titulo || "Look"), pecas: validIds(l.pecas), porque: String(l.porque || "") })).filter(l => l.pecas.length),
+        faltando: (Array.isArray(r.faltando) ? r.faltando : []).map(x => ({ item: String(x && x.item || ""), porque: String(x && x.porque || "") }))
+      };
+      await S.db.collection("inspos").doc(i.id).update({ result, note: note.value.trim(), analyzedAt: Date.now() });
+      fill(status);
+    } catch (e) { say(status, errText(e), e.code === "cancelled" ? "" : "err"); }
+  } }, i.result ? "Montar de novo" : "Montar com minhas peças");
+  const del = h("button", { class: "btn small danger", onclick: async () => {
+    if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Toque de novo para excluir"; return; }
+    try {
+      await S.db.collection("inspos").doc(i.id).delete();
+      if (S.assets && !S.looks.some(l => l.inspo === i.photo)) { try { await S.assets.delete(i.photo); } catch (_) {} }
+      S.inspOpen = null; renderInspos();
+    } catch (e) { toast(errText(e)); }
+  } }, "Excluir inspiração");
+  const r = i.result;
+  const pf = r ? r.pecas_foto || [] : [], looks = r ? (r.looks || []).filter(l => validIds(l.pecas).length) : [], falt = r ? r.faltando || [] : [];
+  fill(el,
+    h("div", { class: "toolbar" }, h("button", { class: "btn small ghost", onclick: () => { S.inspOpen = null; renderInspos(); } }, "← Catálogo"), h("span", { style: "flex:1" }), del),
+    h("div", { class: "split" },
+      h("div", { style: "display:grid;gap:12px;min-width:0" },
+        h("div", { class: "insp-photo" }, h("img", { src: imgSrc(i.photo), alt: "Foto de inspiração" })),
+        h("label", { class: "field" }, h("span", {}, "Algum ajuste? ", h("small", {}, "(opcional)")), note),
+        h("div", { class: "toolbar" }, go, stop), status),
+      h("div", { style: "display:grid;gap:16px;min-width:0" },
+        !r ? h("div", { class: "empty" }, h("h3", {}, "Ainda não montada"),
+          h("p", { class: "lede" }, "Toque em Montar com minhas peças. O Claude descreve o look, mostra o equivalente de cada peça no seu armário, monta as combinações e diz o que falta.")) : [
+        h("div", { class: "panel" },
+          h("span", { class: "mono" }, "O look da foto"),
+          h("h3", {}, r.descricao || "Look de inspiração"),
+          pf.length ? h("table", { class: "match" }, h("tbody", {}, pf.map(x => {
+            const p = x && S.byId[x.id];
+            return h("tr", {},
+              h("td", {}, h("strong", {}, x.item || "")),
+              h("td", { class: "th" }, p ? h("img", { src: imgSrc(p.photo), alt: "" }) : null),
+              h("td", {}, p ? [p.name, x.nota ? h("br") : null, x.nota ? h("span", { class: "lede" }, x.nota) : null] : h("span", { class: "pill warn" }, "não tem")));
+          }))) : null),
+        looks.length ? h("div", { class: "looks" }, looks.map(l => {
+          const look = { titulo: l.titulo, pecas: validIds(l.pecas), porque: l.porque, origem: "inspiracao", pedido: r.descricao || "", inspo: i.photo };
+          const already = S.looks.some(x => x.inspo === i.photo && x.titulo === l.titulo);
+          return lookCard(look, { actions: [already ? h("span", { class: "pill ok" }, "Salvo em Meus looks") : saveLookBtn(look)] });
+        })) : h("p", { class: "msg err" }, "Não encontrei peças suficientes no seu armário para recriar esse look."),
+        falt.length ? h("div", { class: "panel" }, h("span", { class: "mono" }, "Para chegar mais perto"),
+          h("ul", { style: "margin:0;padding-left:18px;display:grid;gap:6px" }, falt.map(x => h("li", {}, h("strong", {}, x.item || ""), x.porque ? " · " + x.porque : "")))) : null]
+      )
+    )
+  );
 }
 
 // ---------- MALA ----------
@@ -1447,27 +1675,28 @@ function renderDossie() {
 }
 
 // ---------- wiring ----------
-function renderAll() { renderCloset(); fillAnchor(); renderSaved(); renderTrips(); renderDossie(); }
+function renderAll() { renderPhotoExport(); renderCloset(); fillAnchor(); renderSaved(); renderTrips(); renderDossie(); renderInspos(); }
 function setup() {
   fill($("#pf-cat"), ...CATS.map(([k, l]) => h("option", { value: k }, l)));
+  $("#pf-cat").addEventListener("change", () => drawSubSelect($("#pf-sub").value));
   $("#pf-form").addEventListener("input", (e) => { $("#pf-form-lbl").textContent = FORM_LABEL[clampForm(e.target.value)]; });
   $("#piece-form").addEventListener("submit", savePiece);
   $("#pf-cancel").addEventListener("click", closePiece);
   $("#pf-del").addEventListener("click", deletePiece);
   $("#pf-orig").addEventListener("change", (e) => { const p = S.byId[S.editing]; if (p) $("#pf-img").src = imgSrc(e.target.checked && p.src ? p.src : p.photo); });
   $("#add-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f); });
+  $("#gp-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; addFiles(f, { gphotos: true }); });
   $("#shop-file").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) shopCheck(f); });
   document.addEventListener("paste", (e) => {
     const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
     if (!files.length) return;
     e.preventDefault();
-    if ((location.hash.slice(1) || "armario") === "inspiracao") pickInsp(files[0]); else addFiles(files);
+    if ((location.hash.slice(1) || "armario") === "inspiracao") addInspos(files); else addFiles(files);
   });
   $("#q").addEventListener("input", (e) => { S.filter.q = e.target.value; renderCloset(); });
   fill($("#look-presets"), ...PRESETS.map(p => h("button", { class: "chip", type: "button", onclick: () => { const ta = $("#look-req"); ta.value = ta.value.trim() ? ta.value.trim() + ". " + p : p; ta.focus(); } }, p)));
   $("#look-go").addEventListener("click", genLooks);
-  $("#insp-file").addEventListener("change", (e) => { pickInsp(e.target.files[0]); e.target.value = ""; });
-  $("#insp-go").addEventListener("click", genInsp);
+  $("#insp-files").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; addInspos(f); });
   $("#manual-look").addEventListener("click", manualLook);
   fill($("#t-type"), ...TRIP_TYPES.map(x => h("option", {}, x)));
   fill($("#t-season"), ...TRIP_SEASONS.map(x => h("option", {}, x)));
@@ -1477,7 +1706,8 @@ function setup() {
   $("#trip-create-ai").addEventListener("click", () => createTrip(true));
   $("nav.tabs").addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return;
     if (a.dataset.tab === "armario" && location.hash.slice(1) === "armario") { S.filter.q = ""; $("#q").value = ""; goView("home"); }
-    if (a.dataset.tab === "mala" && location.hash.slice(1) === "mala") { S.openTrip = null; renderTrips(); } });
+    if (a.dataset.tab === "mala" && location.hash.slice(1) === "mala") { S.openTrip = null; renderTrips(); }
+    if (a.dataset.tab === "inspiracao" && location.hash.slice(1) === "inspiracao") { S.inspOpen = null; renderInspos(); } });
   route(); renderAll();
 }
 
@@ -1498,6 +1728,81 @@ function subscribe(name, key, sortDesc) {
 }
 
 const APP_LINK = "https://claude.ai/artifact/R4sEkrMeJu1x2P79sqEZvG";
+// one-off: bundle every piece photo into a few JSON assets so Claude can treat them (remove background, crop, straighten)
+const PHOTO_V = 2;
+async function blobToB64(b) {
+  const buf = new Uint8Array(await b.arrayBuffer()); let s = "";
+  for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function renderPhotoExport() {
+  const el = $("#photo-export"); if (!el) return;
+  if (S.photoImport && !S.photoImport.done && S.db && S.assets) {
+    el.hidden = false;
+    if (S.importing) { fill(el, h("div", { class: "thinking" }, h("span", { class: "spin" }), S.importing)); return; }
+    fill(el, h("strong", {}, "Fotos tratadas prontas. "), "O Claude tirou o fundo e as caixas e desvirou as fotos. Toque para trocar as fotos das peças; as originais continuam guardadas (na ficha, Mostrar foto original). ",
+      h("button", { class: "btn small primary", style: "margin-top:8px", onclick: applyTreated }, "Aplicar fotos tratadas"));
+    return;
+  }
+  const todo = S.pieces.filter(p => (p.photoV || 1) < PHOTO_V && p.photo);
+  if (!S.db || !S.assets || !S.loaded.pieces || !todo.length || S.exportDone) { el.hidden = true; return; }
+  el.hidden = false;
+  if (S.exporting) { fill(el, h("div", { class: "thinking" }, h("span", { class: "spin" }), S.exporting)); return; }
+  fill(el, h("strong", {}, "Tratamento das fotos. "), todo.length + (todo.length === 1 ? " foto ainda não foi tratada" : " fotos ainda não foram tratadas") + " (tirar o fundo, as caixas e desvirar). Toque no botão para enviar as fotos ao Claude; ele trata tudo e devolve aqui. ",
+    h("button", { class: "btn small primary", style: "margin-top:8px", onclick: exportPhotos }, "Enviar fotos para tratamento"));
+}
+async function applyTreated() {
+  if (S.importing) return;
+  const imp = S.photoImport; let ok = 0, skipped = 0, failed = 0;
+  try {
+    S.importing = "Baixando as fotos tratadas…"; renderPhotoExport();
+    const r = await fetch(imgSrc(imp.bundle)); if (!r.ok) throw { message: "Não consegui baixar as fotos tratadas." };
+    const data = await r.json(); const ids = Object.keys(data); let n = 0;
+    for (const id of ids) {
+      S.importing = "Trocando fotos " + (++n) + " de " + ids.length + "…"; renderPhotoExport();
+      const it = data[id], p = S.byId[id];
+      if (!p || p.photo !== it.old) { skipped++; continue; }
+      try {
+        if (it.keep) { await S.db.collection("pieces").doc(id).update({ photoV: PHOTO_V }); ok++; continue; }
+        const bin = atob(it.b64), buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        const up = await S.assets.upload(new Blob([buf], { type: it.type }), { type: it.type });
+        await S.db.collection("pieces").doc(id).update({ photo: up.id, src: p.src && p.src !== p.photo ? p.src : p.photo, showOriginal: false, photoV: PHOTO_V });
+        ok++;
+      } catch (e) { failed++; if (e && e.code === "quota_exceeded") { toast(errText(e)); break; } }
+    }
+    await S.db.doc("profile/photoImport").update({ done: true, ok, skipped, failed, appliedAt: Date.now() });
+    toast(ok + " fotos trocadas" + (skipped ? " · " + skipped + " peças mudaram e ficaram como estavam" : "") + (failed ? " · " + failed + " falharam" : ""));
+  } catch (e) { toast(errText(e)); }
+  finally { S.importing = null; renderPhotoExport(); renderCloset(); }
+}
+async function exportPhotos() {
+  if (S.exporting) return;
+  const todo = S.pieces.filter(p => (p.photoV || 1) < PHOTO_V && p.photo);
+  const bundles = []; let cur = {}, size = 0, n = 0, failed = 0;
+  const flush = async () => {
+    if (!Object.keys(cur).length) return;
+    const blob = new Blob([JSON.stringify(cur)], { type: "application/json" });
+    bundles.push((await S.assets.upload(blob, { type: "application/json" })).id);
+    cur = {}; size = 0;
+  };
+  try {
+    for (const p of todo) {
+      S.exporting = "Juntando fotos " + (++n) + " de " + todo.length + "…"; renderPhotoExport();
+      try {
+        const r = await fetch(imgSrc(p.photo)); if (!r.ok) throw 0;
+        const b64 = await blobToB64(await r.blob());
+        cur[p.id] = { photo: p.photo, type: r.headers.get("content-type") || "image/jpeg", b64 }; size += b64.length;
+        if (size > 8e6) { S.exporting = "Enviando pacote " + (bundles.length + 1) + "…"; renderPhotoExport(); await flush(); }
+      } catch (_) { failed++; }
+    }
+    await flush();
+    await S.db.doc("profile/photoExport").set({ bundles, count: n - failed, failed, createdAt: Date.now() });
+    S.exportDone = true; toast("Fotos enviadas. Avise o Claude na conversa.");
+  } catch (e) { toast(errText(e)); }
+  finally { S.exporting = null; renderPhotoExport(); }
+  if (S.exportDone) { const el = $("#photo-export"); el.hidden = false; fill(el, h("strong", {}, "Fotos enviadas. "), "Volte para a conversa com o Claude e avise que terminou" + (failed ? " (" + failed + " fotos não puderam ser lidas)" : "") + "."); }
+}
 async function showDiag() {
   const d = $("#diag");
   if (!S.db) { d.hidden = true; return; }
@@ -1535,10 +1840,11 @@ async function boot() {
   if (!db) {
     const b = $("#env-banner"); b.hidden = false;
     fill(b, h("strong", {}, "Modo de visualização. "), "Abra esta página no claude.ai, com a sua conta, para guardar peças e usar o assistente.");
-    S.loaded = { pieces: true, looks: true, trips: true, albums: true, lookAlbums: true, profile: true };
+    S.loaded = { pieces: true, looks: true, trips: true, albums: true, lookAlbums: true, profile: true, inspos: true };
     renderAll(); return;
   }
-  subscribe("pieces", "pieces"); subscribe("looks", "looks"); subscribe("trips", "trips"); subscribe("albums", "albums"); subscribe("lookAlbums", "lookAlbums");
+  subscribe("pieces", "pieces"); subscribe("looks", "looks"); subscribe("trips", "trips"); subscribe("albums", "albums"); subscribe("lookAlbums", "lookAlbums"); subscribe("inspos", "inspos");
+  S.db.doc("profile/photoImport").onSnapshot((snap) => { S.photoImport = snap.exists ? snap.data() : null; renderPhotoExport(); }, () => {});
   S.db.doc("profile/me").onSnapshot((snap) => { S.profile = snap.exists ? snap.data() : null; S.loaded.profile = true; renderDossie(); }, () => { S.loaded.profile = true; renderDossie(); });
 }
 boot();
